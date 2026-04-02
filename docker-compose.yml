@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  # 1. NiFi: For Real-Time Ingestion
+  nifi:
+    image: apache/nifi:latest
+    ports:
+      - "8443:8443"
+      - "8081:8081"  # This is for the Scraper
+    environment:
+      - SINGLE_USER_CREDENTIALS_USERNAME=admin
+      - SINGLE_USER_CREDENTIALS_PASSWORD=khadija_pfa_2026
+    volumes:
+      - ./nifi-logs:/opt/nifi/nifi-current/logs
+    
+  # 2. Bigtable Emulator: Simulates Google Cloud for free
+  bigtable:
+    image: google/cloud-sdk:latest
+    command: gcloud beta emulators bigtable start --host-port=0.0.0.0:8086
+    ports:
+      - "8086:8086"
+
+  # 4. Airflow: For Batch Orchestration
+
+  airflow:
+    image: apache/airflow:2.7.1
+    command: standalone  # This starts Airflow simply without needing a separate DB
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
+      # We change the connection below to use a local file (SQLite) instead of Postgres
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////opt/airflow/airflow.db
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow-dags:/opt/airflow/dags

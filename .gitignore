@@ -1,0 +1,4 @@
+venv/
+nifi-logs/
+__pycache__/
+*.json
